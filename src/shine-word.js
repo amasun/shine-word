@@ -66,14 +66,36 @@ const HEAT = /* glsl */ `
     vec3 chroma = vec3(gaussian(d + disp, .072), gaussian(d, .058), gaussian(d - disp, .072));
 
     float p = clamp(.54 - d * 1.25 + crossAxis * .07 + paletteOffset, 0., 1.);
-    vec3 col = mix(thermalPalette(p), chroma, core * .30) + vec3(core * .30);
     // 镭射金属质感:沿光环方向的细密干涉条纹 + 窄高光线(类似拉丝/薄膜反射)
     float bands = .5 + .5 * sin(p * 22. + crossAxis * 7.);
     float spec = pow(clamp(1. - abs(d) / (.05 * widthScale), 0., 1.), 3.);
-    col = mix(col, col * (.82 + .5 * bands) + vec3(.10) * bands, .45 * (body + core));
-    col += uPal[5] * spec * .35;
-    col = mix(vec3(dot(col, vec3(.299, .587, .114))), col, 1.35);         // 提高饱和度
-    float heat = clamp((haze * .34 + body * 1.0 + core * .5) * strength * 1.25, 0., 1.);  // 染色浓度
+
+    vec3 col;
+    float heat;
+    if (uLightMode > .5) {
+      // 浅色背景 + 黑色文字:沿色标做三通道棱镜色散,避免叠加纯白导致白底吃字
+      vec3 palCol = thermalPalette(p);
+      vec3 prism = vec3(
+        thermalPalette(clamp(p + disp * 5.2, 0., 1.)).r,
+        palCol.g,
+        thermalPalette(clamp(p - disp * 5.2, 0., 1.)).b
+      );
+      col = mix(palCol, prism, core * .45);
+      // 暗铬拉丝干涉:强化明暗对比纹理,赋予黑墨上的阳极氧化金属折射感
+      col = mix(col, col * (.62 + .68 * bands), .50 * (body + core));
+      col = mix(col, uPal[5] * 1.12 + vec3(.02), spec * .45);
+      col = mix(vec3(dot(col, vec3(.299, .587, .114))), col, 1.42);
+      // 线性亮度软上限(.56 ≈ sRGB .77),确保高光掠过时在纯白背景上依然字形锐利清晰
+      float lum = dot(col, vec3(.299, .587, .114));
+      if (lum > .56) col *= .56 / lum;
+      heat = clamp((haze * .30 + body * 1.04 + core * .56) * strength * 1.28, 0., 1.);
+    } else {
+      col = mix(thermalPalette(p), chroma, core * .30) + vec3(core * .30);
+      col = mix(col, col * (.82 + .5 * bands) + vec3(.10) * bands, .45 * (body + core));
+      col += uPal[5] * spec * .35;
+      col = mix(vec3(dot(col, vec3(.299, .587, .114))), col, 1.35);         // 提高饱和度
+      heat = clamp((haze * .34 + body * 1.0 + core * .5) * strength * 1.25, 0., 1.);  // 染色浓度
+    }
     return vec4(col * heat, heat);
   }
 
@@ -82,7 +104,7 @@ const HEAT = /* glsl */ `
     vec4 b = heatSweepAt(wordUv, uSecondaryProgress, uSecondaryStrength * uShineStrength * .195, 1.64, .09, 0.);
     float heat = 1. - (1. - a.a) * (1. - b.a);
     vec3 col = (a.rgb + b.rgb) / max(a.a + b.a, 1e-4);
-    col += vec3(.26, .16, .30) * a.a * b.a;
+    col += vec3(.26, .16, .30) * a.a * b.a * (1. - uLightMode * .82);
     return vec4(clamp(col, 0., 1.), heat);
   }`;
 
@@ -90,7 +112,7 @@ const FRAG = /* glsl */ `
   uniform sampler2D uGlyphMap;
   uniform vec3 uTextColor, uTextColor2;   // 静止态字色:左 → 右渐变
   uniform vec3 uPal[6];
-  uniform float uBaseOpacity, uOpacity, uShineStrength, uPrimaryProgress, uSecondaryProgress, uSecondaryStrength, uWordAspect;
+  uniform float uBaseOpacity, uOpacity, uShineStrength, uPrimaryProgress, uSecondaryProgress, uSecondaryStrength, uWordAspect, uLightMode;
   varying vec2 vUv, vWordUv;
   ${HEAT}
   void main() {
@@ -105,7 +127,7 @@ const FRAG = /* glsl */ `
     gl_FragColor.rgb *= gl_FragColor.a;          // 预乘 alpha
   }`;
 
-/* ───────────── 5 套镭射金属配色(每套 6 个色标:冷暗 → … → 高光) ───────────── */
+/* ───────────── 5 套镭射金属配色(每套 6 个线性空间色标:冷暗 → … → 高光) ───────────── */
 export const PALETTES = [
   { name: 'aurora', stops: [[.025,.16,1],[.02,.46,1.12],[.34,.055,1],[.96,.045,.52],[1,.30,.035],[1,.94,.84]] },   // 原站:蓝紫品红琥珀
   { name: 'gold',   stops: [[.22,.08,0],[.75,.40,.02],[1,.70,.12],[1,.86,.40],[1,.95,.68],[1,1,.92]] },            // 液态黄金
@@ -113,6 +135,18 @@ export const PALETTES = [
   { name: 'rose',   stops: [[.18,.04,.42],[.55,.14,.88],[.95,.28,.80],[1,.52,.62],[1,.78,.72],[1,.96,.93]] },      // 玫瑰紫铬
   { name: 'ice',    stops: [[.10,.16,.55],[.30,.55,.98],[.62,.82,1],[.82,.94,1],[.95,.92,1],[1,1,1]] },            // 冰蓝银
 ];
+
+/* ───────────── 浅色背景(黑字)专用高色度棱镜配色(深邃暗部 → 宝石纯色,不泛白) ───────────── */
+export const LIGHT_PALETTES = [
+  { name: 'aurora', stops: [[.007,.014,.10],[.003,.11,1.0],[.16,.012,1.0],[.79,.006,.20],[.91,.08,.003],[.91,.35,.003]] },   // 深靛 → 皇家蓝 → 洋红 → 琥珀金
+  { name: 'gold',   stops: [[.036,.010,.001],[.24,.046,.002],[.54,.13,.003],[.79,.26,0],[.91,.38,.003],[.96,.52,.018]] },    // 黑古铜 → 焦糖琥珀 → 24K 赤金
+  { name: 'emerald',stops: [[.002,.027,.025],[.001,.15,.20],[.002,.31,.14],[.005,.49,.22],[.016,.56,.11],[.13,.68,.013]] },  // 墨绿松石 → 孔雀绿 → 鲜翠青柠
+  { name: 'rose',   stops: [[.044,.002,.021],[.27,.006,.09],[.68,.009,.14],[.90,.025,.09],[.96,.09,.04],[.96,.24,.018]] },   // 黑樱桃 → 红宝石 → 暖落日珊红
+  { name: 'ice',    stops: [[.004,.013,.068],[.006,.062,.46],[.004,.16,.89],[.002,.30,.89],[.002,.47,.66],[.016,.65,.85]] }, // 午夜蓝 → 蓝宝石 → 冰川电青
+];
+
+const BUILTIN_DARK_STOPS = new Map(PALETTES.map((p) => [p.name, p.stops]));
+const BUILTIN_LIGHT_STOPS = new Map(LIGHT_PALETTES.map((p) => [p.name, p.stops]));
 
 /* ───────────── 时间参数(已提速) ───────────── */
 const PAD = 24;               // canvas 比文字多出的外边距(给光晕留空间)
@@ -170,9 +204,11 @@ export class ShineWord {
    * @param {number} [o.initialDelay=0] 首屏加载后先让轮播词槽位保持收起(前文居中)的毫秒数,之后才展开并开始入场 + 扫光
    * @param {boolean|HTMLElement} [o.hover=false] 悬停触发目标(true 表示宿主自身,也可传入外层卡片元素);鼠标悬停或触控点击时播放
    * @param {boolean} [o.autoPlay=!o.hover] 是否在加载/进入视口时自动播放;配置 hover 时默认为 false(默认静止,悬停才播放)
+   * @param {'auto'|'dark'|'light'} [o.theme='auto'] 主题光学模式:'light' 针对浅底黑字使用高色度棱镜着色与 LIGHT_PALETTES;'auto' 自动响应 data-theme / 宿主字色
+   * @param {[string,string]|null} [o.lightBaseGradient=null] 浅色主题下的静止态字色渐变;缺省直接使用宿主 CSS color(黑色文字)
    */
-  constructor(host, { words, holdMs = 700, baseOpacity = 1, palettes = PALETTES, baseGradient = null, initialDelay = 0, loopPause = 0, once = false, natural = false, hover = false, autoPlay = !hover }) {
-    this.host = host; this.words = words; this.holdMs = holdMs; this.palettes = palettes; this.baseGradient = baseGradient; this.baseOpacity = baseOpacity; this.initialDelay = initialDelay; this.loopPause = loopPause; this.once = once; this.natural = natural; this.autoPlay = autoPlay; this.started = false;
+  constructor(host, { words, holdMs = 700, baseOpacity = 1, palettes = PALETTES, baseGradient = null, lightBaseGradient = null, initialDelay = 0, loopPause = 0, once = false, natural = false, hover = false, autoPlay = !hover, theme = 'auto' }) {
+    this.host = host; this.words = words; this.holdMs = holdMs; this.palettes = palettes; this.baseGradient = baseGradient; this.lightBaseGradient = lightBaseGradient; this.baseOpacity = baseOpacity; this.initialDelay = initialDelay; this.loopPause = loopPause; this.once = once; this.natural = natural; this.autoPlay = autoPlay; this.theme = theme; this.started = false;
     this.hoverTarget = hover === true ? host : (hover || null);
     this.hovered = false;
     this.index = 0; this.glyphs = []; this.state = 'idle'; this.t0 = 0; this.dead = false;
@@ -253,10 +289,17 @@ export class ShineWord {
     (document.fonts?.ready ?? Promise.resolve()).then(() => this.#start());
     if (autoPlay) this.#startLoop();
 
-    // 字号随视口变化(clamp/vw)时重新烘焙
+    // 字号随视口变化(clamp/vw)或页面切换浅色/深色主题时重新烘焙
     let timer;
     this.onResize = () => { clearTimeout(timer); timer = setTimeout(() => { if (this.dead || !this.started) return; this.host.style.width = ''; this.#showWord(this.state === 'done'); }, 150); };
     addEventListener('resize', this.onResize);
+
+    this.themeObserver = new MutationObserver(() => {
+      if (this.dead || !this.started || this.theme !== 'auto') return;
+      this.host.style.width = '';
+      this.#showWord(this.state === 'done');
+    });
+    this.themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
   }
 
   /* 首次启动:可选的「前文居中停留」→ 槽位展开(宽度过渡)→ 词入场并扫光(若 !autoPlay 则直接静止渲染) */
@@ -317,6 +360,7 @@ export class ShineWord {
     this.#stopLoop();
     clearTimeout(this.switchTimer);
     this.io?.disconnect();
+    this.themeObserver?.disconnect();
     removeEventListener('resize', this.onResize);
     if (this.onVisChange) document.removeEventListener('visibilitychange', this.onVisChange);
     if (this.hoverTarget) {
@@ -357,6 +401,20 @@ export class ShineWord {
     return true;
   }
 
+  #isLightTheme(csColor) {
+    if (this.theme === 'light') return true;
+    if (this.theme === 'dark') return false;
+    const themedEl = this.host.closest('[data-theme]') || document.documentElement;
+    const dt = themedEl?.dataset?.theme;
+    if (dt === 'light') return true;
+    if (dt === 'dark') return false;
+    const root = document.documentElement.classList;
+    if (root.contains('light')) return true;
+    if (root.contains('dark')) return false;
+    const c = new THREE.Color(csColor);
+    return (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) < 0.18;
+  }
+
   /* ───── 把当前词烘焙成「每字一个 mesh」 ───── */
   #showWord(rest = false) {
     const word = this.words[this.index];
@@ -387,9 +445,15 @@ export class ShineWord {
     const k = box.width / (adv.reduce((s, v) => s + v, 0) || 1);
     const fm = m.measureText('Hg');
     const asc = fm.fontBoundingBoxAscent ?? fontSize * 0.8, desc = fm.fontBoundingBoxDescent ?? fontSize * 0.2;
-    const textColor = new THREE.Color(this.baseGradient?.[0] ?? cs.color);
-    const textColor2 = new THREE.Color(this.baseGradient?.[1] ?? this.baseGradient?.[0] ?? cs.color);
-    const pal = this.palettes[this.index % this.palettes.length].stops.map((c) => new THREE.Vector3(...c));  // 每换一个词换一套配色
+    const isLight = this.#isLightTheme(cs.color);
+    const grad = isLight ? (this.lightBaseGradient ?? (this.theme === 'light' ? this.baseGradient : null)) : this.baseGradient;
+    const textColor = new THREE.Color(grad?.[0] ?? cs.color);
+    const textColor2 = new THREE.Color(grad?.[1] ?? grad?.[0] ?? cs.color);
+    const rawPal = this.palettes[this.index % this.palettes.length];
+    const stops = isLight
+      ? (rawPal.lightStops ?? (BUILTIN_DARK_STOPS.get(rawPal.name) === rawPal.stops ? BUILTIN_LIGHT_STOPS.get(rawPal.name) : null) ?? rawPal.stops)
+      : rawPal.stops;
+    const pal = stops.map((c) => new THREE.Vector3(...c));  // 每换一个词换一套配色
 
     let x = 0, n = 0;
     chars.forEach((ch, i) => {
@@ -409,7 +473,7 @@ export class ShineWord {
           vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthTest: false, depthWrite: false, premultipliedAlpha: true, toneMapped: false,
           uniforms: {
             uGlyphMap: { value: tex }, uPal: { value: pal }, uTextColor: { value: textColor.clone() }, uTextColor2: { value: textColor2.clone() }, uBaseOpacity: { value: this.baseOpacity },
-            uOpacity: { value: 0 }, uShineStrength: { value: 0 },
+            uOpacity: { value: 0 }, uShineStrength: { value: 0 }, uLightMode: { value: isLight ? 1 : 0 },
             uPrimaryProgress: { value: 0 }, uSecondaryProgress: { value: 0 }, uSecondaryStrength: { value: 0 },
             uGlyphLeft: { value: PAD + x - GLYPH_PAD - PAD }, uGlyphWidth: { value: pw }, uWordWidth: { value: box.width }, uWordAspect: { value: box.width / ph },
           },

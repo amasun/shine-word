@@ -55,9 +55,11 @@ new ShineWord(document.getElementById('word'), {
 |---|---|---|
 | `words` | – | Words to show (a carousel when more than one). |
 | `holdMs` | `700` | How long a word rests after the sweep. |
-| `palettes` | built-in `PALETTES` | Heat-map colour schemes; word *i* uses `palettes[i % n]`. |
+| `palettes` | built-in `PALETTES` | Heat-map colour schemes; word *i* uses `palettes[i % n]` (auto-adapts to `LIGHT_PALETTES` in light theme). |
 | `baseOpacity` | `1` | Opacity of the resting glyphs. |
-| `baseGradient` | host `color` | Resting colour as a left→right CSS gradient `[from, to]`. |
+| `baseGradient` | host `color` | Resting colour as a left→right CSS gradient `[from, to]` in dark theme. |
+| `lightBaseGradient` | host `color` | Optional resting gradient `[from, to]` in light theme (defaults to host black CSS `color`). |
+| `theme` | `'auto'` | `'auto'` \| `'dark'` \| `'light'`. Adapts shader prism optics for black text on light backgrounds; `'auto'` follows `data-theme` / `.light` / `.dark` or host text luminance. |
 | `loopPause` | `0` | Pause (ms) after each full carousel round, with the word slot collapsed. |
 | `once` | `false` | Play the entrance + sweep once and rest; replays when re-entering the viewport (when `autoPlay` is `true`). Meant for static headlines. |
 | `natural` | `false` | Disney-style motion: ease in/out, overshoot and settle, vertical stretch and squash, staggered letters. |
