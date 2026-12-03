@@ -6,6 +6,24 @@ The host element's `font`, `color` and `line-height` are read from CSS and baked
 
 **Live Preview:** [https://amasun.github.io/shine-word/](https://amasun.github.io/shine-word/)
 
+<p align="center">
+  <img src="docs/hero-light.gif" width="820" alt="shine-word light theme: black text swept by a chromatic prism" />
+  <br />
+  <sub><b>Light theme (<code>once: true, natural: true</code>)</b> — prismatic sweep across black ink, settling back to crisp CSS text color.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/carousel-dark.gif" width="820" alt="shine-word dark theme carousel: cycling phrases with glowing thermal sweeps" />
+  <br />
+  <sub><b>Dark theme carousel</b> — multi-word cycling with inline width morphing, rotating palettes, and a resting CSS gradient.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/palettes.gif" width="820" alt="shine-word five built-in palettes: Aurora, Gold, Emerald, Rose, and Ice" />
+  <br />
+  <sub><b>Five built-in palettes</b> — <code>Aurora</code>, <code>Gold</code>, <code>Emerald</code>, <code>Rose</code>, and <code>Ice</code> (hover-triggered on the preview page).</sub>
+</p>
+
 ## Install
 
 ```bash
