@@ -4,49 +4,6 @@
    ========================================================================== */
 
 :root {
-  --bg: hsl(240 6% 4.5%);
-  --bg-elevated: hsl(240 5% 7.2%);
-  --bg-elevated-hover: hsl(240 5% 9.2%);
-  --bg-control: hsl(240 6% 6%);
-  --bg-code: hsl(240 6% 5.4%);
-  --surface-nav: hsl(240 6% 4.8% / 0.82);
-
-  --line: hsl(240 4% 14%);
-  --line-subtle: hsl(240 4% 11%);
-  --line-strong: hsl(240 4% 23%);
-
-  --text: hsl(40 16% 95%);
-  --text-secondary: hsl(240 4% 66%);
-  --text-faint: hsl(240 4% 45%);
-  --code-text: hsl(40 12% 88%);
-
-  --accent-focus: hsl(78 92% 64%);
-
-  --page-glow: hsl(42 24% 88% / 0.04);
-  --stage-glow: hsl(240 6% 10% / 0.6);
-  --stage-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.045), 0 24px 64px -24px hsl(0 0% 0% / 0.65);
-  --card-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.035);
-  --seg-track: hsl(240 6% 4.5%);
-  --seg-active-bg: hsl(240 5% 10.5%);
-  --seg-active-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.06), 0 1px 2px hsl(0 0% 0% / 0.4);
-  --ramp-border: hsl(0 0% 100% / 0.12);
-  --btn-primary-hover: hsl(40 14% 88%);
-  --grain-opacity: 0.022;
-
-  --font-serif: 'Instrument Serif', 'Newsreader', Georgia, 'Times New Roman', serif;
-  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-
-  --radius-sm: 7px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-
-  --container-max: 1060px;
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  color-scheme: dark;
-}
-
-[data-theme='light'] {
   --bg: hsl(40 20% 97.4%);
   --bg-elevated: hsl(0 0% 100%);
   --bg-elevated-hover: hsl(220 14% 98.8%);
@@ -76,7 +33,50 @@
   --btn-primary-hover: hsl(225 14% 18%);
   --grain-opacity: 0.015;
 
+  --font-serif: 'Instrument Serif', 'Newsreader', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --radius-sm: 7px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+
+  --container-max: 1060px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   color-scheme: light;
+}
+
+[data-theme='dark'] {
+  --bg: hsl(240 6% 4.5%);
+  --bg-elevated: hsl(240 5% 7.2%);
+  --bg-elevated-hover: hsl(240 5% 9.2%);
+  --bg-control: hsl(240 6% 6%);
+  --bg-code: hsl(240 6% 5.4%);
+  --surface-nav: hsl(240 6% 4.8% / 0.82);
+
+  --line: hsl(240 4% 14%);
+  --line-subtle: hsl(240 4% 11%);
+  --line-strong: hsl(240 4% 23%);
+
+  --text: hsl(40 16% 95%);
+  --text-secondary: hsl(240 4% 66%);
+  --text-faint: hsl(240 4% 45%);
+  --code-text: hsl(40 12% 88%);
+
+  --accent-focus: hsl(78 92% 64%);
+
+  --page-glow: hsl(42 24% 88% / 0.04);
+  --stage-glow: hsl(240 6% 10% / 0.6);
+  --stage-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.045), 0 24px 64px -24px hsl(0 0% 0% / 0.65);
+  --card-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.035);
+  --seg-track: hsl(240 6% 4.5%);
+  --seg-active-bg: hsl(240 5% 10.5%);
+  --seg-active-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.06), 0 1px 2px hsl(0 0% 0% / 0.4);
+  --ramp-border: hsl(0 0% 100% / 0.12);
+  --btn-primary-hover: hsl(40 14% 88%);
+  --grain-opacity: 0.022;
+
+  color-scheme: dark;
 }
 
 *,
