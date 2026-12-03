@@ -1,0 +1,829 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>shine-word — Three.js Chromatic Light-Sweep Typography</title>
+  <meta name="description" content="Framework-free Three.js text effect: glyphs fly in letter by letter while a 6-stop chromatic heat-map light sweeps across them, settling into a crisp CSS gradient." />
+  <meta property="og:title" content="shine-word — Three.js Chromatic Light-Sweep Typography" />
+  <meta property="og:description" content="Letters fly in one by one while an iridescent thermal halo sweeps across them. Framework-free Three.js, CSS-driven typography, hover & carousel modes." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0b0c'/%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2322d3ee'/%3E%3Cstop offset='50%25' stop-color='%2370fe7e'/%3E%3Cstop offset='100%25' stop-color='%23f4fe38'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M9 22.5L14.8 9.5h3.1L23 22.5h-3l-1.1-3h-5.1l-1.1 3H9zm4.8-5.5h3.1l-1.55-4.4L13.8 17z' fill='url(%23g)'/%3E%3C/svg%3E" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,600&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./index.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand" id="nav-brand">
+        <span class="brand-name">shine-word</span>
+        <span class="brand-meta">Three.js · Zero Framework</span>
+      </a>
+
+      <nav class="header-nav" aria-label="Page sections">
+        <a href="#palettes" class="nav-link" id="nav-palettes">Palettes</a>
+        <a href="#modes" class="nav-link" id="nav-modes">Motion &amp; Modes</a>
+        <a href="#integration" class="nav-link" id="nav-integration">Integration</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="btn" id="header-copy-ai-btn" title="Copy prompt for Cursor, Claude Code, or Codex">
+          Copy AI Prompt
+        </button>
+        <a href="https://github.com/amasun/shine-word" target="_blank" rel="noopener noreferrer" class="btn btn-primary" id="header-github-link">
+          GitHub ↗
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero Stage: Auto-plays once on load, replays on hover -->
+    <section class="hero container" aria-labelledby="hero-headline">
+      <div class="hero-eyebrow">
+        <span>OPTICAL GLYPH SWEEP · GLSL THERMAL INTERFERENCE</span>
+        <span>1 SHARED WEBGL CONTEXT · 0% IDLE COST</span>
+      </div>
+
+      <div class="hero-stage" id="hero-stage" tabindex="0" role="button" aria-label="Interactive shine-word specimen. Hover or click to replay animation.">
+        <h1 class="hero-headline" id="hero-headline">
+          Real-time search, <span class="shine" id="hero-shine">built for AI</span>
+        </h1>
+
+        <div class="hero-stage-foot">
+          <span class="stage-status">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span class="status-label-idle">Hover or click stage to replay</span>
+            <span class="status-label-playing">Sweeping thermal halo…</span>
+          </span>
+          <span class="stage-tech" id="hero-meta-readout">emerald · natural · once</span>
+        </div>
+      </div>
+
+      <!-- Live Stage Controls -->
+      <div class="workbench" role="region" aria-label="Hero specimen controls">
+        <div class="workbench-row">
+          <div class="control-group">
+            <span class="control-label">Palette</span>
+            <div class="seg" id="ctrl-palette" role="group" aria-label="Thermal palette"></div>
+          </div>
+
+          <div class="control-group">
+            <span class="control-label">Motion</span>
+            <div class="seg" id="ctrl-motion" role="group" aria-label="Entrance motion">
+              <button type="button" id="btn-motion-natural" data-motion="natural" aria-pressed="true">Natural</button>
+              <button type="button" id="btn-motion-linear" data-motion="linear" aria-pressed="false">Linear</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <span class="control-label">Mode</span>
+            <div class="seg" id="ctrl-mode" role="group" aria-label="Playback mode">
+              <button type="button" id="btn-mode-once" data-mode="once" aria-pressed="true">Once</button>
+              <button type="button" id="btn-mode-carousel" data-mode="carousel" aria-pressed="false">Carousel</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <span class="control-label">Font</span>
+            <div class="seg" id="ctrl-font" role="group" aria-label="Host typeface">
+              <button type="button" id="btn-font-serif" data-font="serif" aria-pressed="true">Serif</button>
+              <button type="button" id="btn-font-sans" data-font="sans" aria-pressed="false">Sans</button>
+              <button type="button" id="btn-font-mono" data-font="mono" aria-pressed="false">Mono</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="workbench-row phrase-row">
+          <div class="control-group">
+            <span class="control-label">Phrase</span>
+            <div class="preset-chips" id="preset-chips" role="group" aria-label="Preset phrases">
+              <button type="button" class="chip-btn is-active" id="chip-ai" data-phrase="built for AI" aria-pressed="true">built for AI</button>
+              <button type="button" class="chip-btn" id="chip-gold" data-phrase="liquid gold" aria-pressed="false">liquid gold</button>
+              <button type="button" class="chip-btn" id="chip-instant" data-phrase="instantaneous" aria-pressed="false">instantaneous</button>
+              <button type="button" class="chip-btn" id="chip-light" data-phrase="living light" aria-pressed="false">living light</button>
+            </div>
+          </div>
+
+          <form class="custom-phrase-form" id="custom-phrase-form">
+            <input
+              type="text"
+              id="hero-custom-input"
+              class="phrase-input"
+              value="built for AI"
+              maxlength="28"
+              aria-label="Custom shine word phrase"
+              placeholder="Type custom phrase…"
+            />
+            <button type="submit" class="btn" id="hero-replay-btn">↻ Replay</button>
+          </form>
+        </div>
+      </div>
+
+      <p class="hero-summary">
+        A small, framework-free Three.js headline effect. Each glyph is measured from your host CSS
+        <code>font</code>, <code>letter-spacing</code>, and <code>color</code>, baked into crisp planes, and swept by a dual-ring chromatic halo with RGB dispersion and brushed metallic interference bands.
+      </p>
+    </section>
+
+    <!-- Section 01: Thermal Palettes (Hover to Play) -->
+    <section class="section container" id="palettes" aria-labelledby="palettes-heading">
+      <div class="section-head">
+        <div>
+          <span class="section-index">01 / THERMAL PALETTES</span>
+          <h2 class="section-title" id="palettes-heading">Five chromatic interference schemes</h2>
+        </div>
+        <p class="section-desc">
+          Every card rests quietly at zero GPU cost. Move your cursor onto any specimen to trigger its glyph entrance and 6-stop thermal sweep.
+        </p>
+      </div>
+
+      <div class="palette-grid">
+        <article class="specimen-card span-full" id="card-pal-aurora" tabindex="0">
+          <div class="card-top">
+            <div class="card-title-group">
+              <span class="card-num">01</span>
+              <span class="card-name">Aurora</span>
+              <span class="ramp-bar" data-ramp="aurora"></span>
+            </div>
+            <span class="hover-state">
+              <span class="txt-idle">Hover to sweep</span>
+              <span class="txt-play">Sweeping</span>
+            </span>
+          </div>
+          <div class="specimen-stage">
+            <p class="specimen-line">
+              Search the live web, <span class="shine" id="spec-aurora">built for discovery</span>
+            </p>
+          </div>
+          <div class="card-foot">
+            <span>Cobalt sapphire through magenta into warm solar amber</span>
+            <span class="card-code">palettes[0] · #93c5fd → #fde68a</span>
+          </div>
+        </article>
+
+        <article class="specimen-card" id="card-pal-gold" tabindex="0">
+          <div class="card-top">
+            <div class="card-title-group">
+              <span class="card-num">02</span>
+              <span class="card-name">Gold</span>
+              <span class="ramp-bar" data-ramp="gold"></span>
+            </div>
+            <span class="hover-state">
+              <span class="txt-idle">Hover to sweep</span>
+              <span class="txt-play">Sweeping</span>
+            </span>
+          </div>
+          <div class="specimen-stage">
+            <p class="specimen-line">
+              Crafted in <span class="shine" id="spec-gold">liquid gold</span>
+            </p>
+          </div>
+          <div class="card-foot">
+            <span>Deep bronze core with molten champagne speculars</span>
+            <span class="card-code">palettes[1]</span>
+          </div>
+        </article>
+
+        <article class="specimen-card" id="card-pal-emerald" tabindex="0">
+          <div class="card-top">
+            <div class="card-title-group">
+              <span class="card-num">03</span>
+              <span class="card-name">Emerald</span>
+              <span class="ramp-bar" data-ramp="emerald"></span>
+            </div>
+            <span class="hover-state">
+              <span class="txt-idle">Hover to sweep</span>
+              <span class="txt-play">Sweeping</span>
+            </span>
+          </div>
+          <div class="specimen-stage">
+            <p class="specimen-line">
+              The <span class="shine" id="spec-emerald">fastest</span> way to search
+            </p>
+          </div>
+          <div class="card-foot">
+            <span>Abyssal teal sweeping into bioluminescent chartreuse</span>
+            <span class="card-code">palettes[2]</span>
+          </div>
+        </article>
+
+        <article class="specimen-card" id="card-pal-rose" tabindex="0">
+          <div class="card-top">
+            <div class="card-title-group">
+              <span class="card-num">04</span>
+              <span class="card-name">Rose</span>
+              <span class="ramp-bar" data-ramp="rose"></span>
+            </div>
+            <span class="hover-state">
+              <span class="txt-idle">Hover to sweep</span>
+              <span class="txt-play">Sweeping</span>
+            </span>
+          </div>
+          <div class="specimen-stage">
+            <p class="specimen-line">
+              Interfaces with <span class="shine" id="spec-rose">living light</span>
+            </p>
+          </div>
+          <div class="card-foot">
+            <span>Chrome crimson, coral sheen &amp; warm porcelain highlights</span>
+            <span class="card-code">palettes[3]</span>
+          </div>
+        </article>
+
+        <article class="specimen-card" id="card-pal-ice" tabindex="0">
+          <div class="card-top">
+            <div class="card-title-group">
+              <span class="card-num">05</span>
+              <span class="card-name">Ice</span>
+              <span class="ramp-bar" data-ramp="ice"></span>
+            </div>
+            <span class="hover-state">
+              <span class="txt-idle">Hover to sweep</span>
+              <span class="txt-play">Sweeping</span>
+            </span>
+          </div>
+          <div class="specimen-stage">
+            <p class="specimen-line">
+              Zero-latency <span class="shine" id="spec-ice">cold start</span>
+            </p>
+          </div>
+          <div class="card-foot">
+            <span>Glacial cobalt refracting into pure silver-white</span>
+            <span class="card-code">palettes[4]</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Section 02: Motion & Playback Modes (Hover to Play) -->
+    <section class="section container" id="modes" aria-labelledby="modes-heading">
+      <div class="section-head">
+        <div>
+          <span class="section-index">02 / MOTION &amp; MODES</span>
+          <h2 class="section-title" id="modes-heading">Hover-triggered carousels, physics &amp; CSS fonts</h2>
+        </div>
+        <p class="section-desc">
+          Hover any card below to inspect how kinematics, multi-word slot transitions, and host CSS typography behave in live WebGL.
+        </p>
+      </div>
+
+      <div class="mode-grid">
+        <article class="specimen-card" id="card-mode-carousel" tabindex="0">
+          <div class="card-top">
+            <div class="card-title-group">
+              <span class="card-num">M1</span>
+              <span class="card-name">Multi-Word Carousel</span>
+            </div>
+            <span class="hover-state">
+              <span class="txt-idle">Hover &amp; hold to cycle</span>
+              <span class="txt-play">Cycling words</span>
+            </span>
+          </div>
+          <div class="specimen-stage">
+            <p class="specimen-line">
+              Infrastructure <span class="shine" id="spec-carousel">built for AI</span>
+            </p>
+          </div>
+          <div class="card-foot">
+            <span>Smooth inline width morph + palette rotation while hovered</span>
+            <span class="card-code">once: false · hover: card</span>
+          </div>
+        </article>
+
+        <article class="specimen-card" id="card-mode-natural" tabindex="0">
+          <div class="card-top">
+            <div class="card-title-group">
+              <span class="card-num">M2</span>
+              <span class="card-name">Disney Natural Motion</span>
+            </div>
+            <span class="hover-state">
+              <span class="txt-idle">Hover to play</span>
+              <span class="txt-play">Sweeping</span>
+            </span>
+          </div>
+          <div class="specimen-stage">
+            <p class="specimen-line">
+              Every glyph has <span class="shine" id="spec-natural">elastic weight</span>
+            </p>
+          </div>
+          <div class="card-foot">
+            <span>30ms stagger, +16% overshoot, stretch &amp; landing squash</span>
+            <span class="card-code">natural: true</span>
+          </div>
+        </article>
+
+        <article class="specimen-card" id="card-mode-linear" tabindex="0">
+          <div class="card-top">
+            <div class="card-title-group">
+              <span class="card-num">M3</span>
+              <span class="card-name">Crisp Linear Entrance</span>
+            </div>
+            <span class="hover-state">
+              <span class="txt-idle">Hover to play</span>
+              <span class="txt-play">Sweeping</span>
+            </span>
+          </div>
+          <div class="specimen-stage">
+            <p class="specimen-line sans">
+              Engineered for <span class="shine" id="spec-linear">snappy product</span> UIs
+            </p>
+          </div>
+          <div class="card-foot">
+            <span>Fast 340ms bezier rise with tight 11ms stagger, no bounce</span>
+            <span class="card-code">natural: false</span>
+          </div>
+        </article>
+
+        <article class="specimen-card" id="card-mode-mono" tabindex="0">
+          <div class="card-top">
+            <div class="card-title-group">
+              <span class="card-num">M4</span>
+              <span class="card-name">CSS Typography Baking</span>
+            </div>
+            <span class="hover-state">
+              <span class="txt-idle">Hover to play</span>
+              <span class="txt-play">Sweeping</span>
+            </span>
+          </div>
+          <div class="specimen-stage">
+            <p class="specimen-line mono">
+              await <span class="shine" id="spec-mono">shineWord(host)</span>
+            </p>
+          </div>
+          <div class="card-foot">
+            <span>Inherits font-family, weight, kerning &amp; size straight from CSS</span>
+            <span class="card-code">JetBrains Mono</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Section 03: Integration & API Reference -->
+    <section class="section container" id="integration" aria-labelledby="integration-heading">
+      <div class="section-head">
+        <div>
+          <span class="section-index">03 / INTEGRATION</span>
+          <h2 class="section-title" id="integration-heading">Drop into any HTML, React, Vue, or Astro page</h2>
+        </div>
+        <p class="section-desc">
+          Peer dependency: <code>three &gt;= 0.160.0</code>. Copy <code>src/shine-word.js</code> or paste the AI agent prompt directly into your editor.
+        </p>
+      </div>
+
+      <div class="integration-layout">
+        <div class="code-panel">
+          <div class="code-toolbar">
+            <div class="code-tabs" role="tablist" aria-label="Integration snippets">
+              <button type="button" class="code-tab" role="tab" id="tab-hover" aria-selected="true" data-target="snippet-hover">
+                Hover Trigger
+              </button>
+              <button type="button" class="code-tab" role="tab" id="tab-usage" aria-selected="false" data-target="snippet-usage">
+                HTML + CSS + JS
+              </button>
+              <button type="button" class="code-tab" role="tab" id="tab-ai" aria-selected="false" data-target="snippet-ai">
+                AI Agent Prompt
+              </button>
+            </div>
+            <button type="button" class="copy-btn" id="snippet-copy-btn">Copy</button>
+          </div>
+
+          <pre class="code-pre" id="snippet-hover"><code>import { ShineWord, PALETTES } from './src/shine-word.js';
+
+// 1. Rest quietly; sweep only on hover (autoPlay defaults to false)
+const card = document.querySelector('.feature-card');
+new ShineWord(card.querySelector('.shine'), {
+  words: ['instantaneous'],
+  palettes: [PALETTES[2]],          // emerald
+  baseGradient: ['#70fe7e', '#F4FE38'],
+  once: true,
+  natural: true,
+  hover: card,                      // true = host, or container el
+});
+
+// 2. Hero headline: play once on load + replay on hover
+const hero = new ShineWord(document.getElementById('hero-word'), {
+  words: ['built for AI'],
+  baseGradient: ['#70fe7e', '#F4FE38'],
+  once: true,
+  natural: true,
+  hover: true,
+  autoPlay: true,
+});
+
+// Programmatic trigger:
+// hero.replay({ force: true });</code></pre>
+
+          <pre class="code-pre" id="snippet-usage" hidden><code>&lt;!-- 1. Markup --&gt;
+&lt;h1&gt;Real-time search, &lt;span class="shine" id="word"&gt;built for AI&lt;/span&gt;&lt;/h1&gt;
+
+&lt;!-- 2. Essential CSS --&gt;
+&lt;style&gt;
+  .shine {
+    position: relative; display: inline-block; vertical-align: bottom;
+    font-style: italic; clip-path: inset(-0.6em -100% -0.6em -0.55em);
+    transition: width 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .shine-word__sizer {
+    display: block; width: max-content; white-space: pre; visibility: hidden;
+  }
+  .shine-word__canvas {
+    position: absolute; top: -24px; left: -24px; pointer-events: none;
+  }
+  .shine-word--fallback .shine-word__sizer { visibility: visible; }
+  .shine-word--fallback .shine-word__canvas { display: none; }
+&lt;/style&gt;
+
+&lt;!-- 3. Initialize --&gt;
+&lt;script type="module"&gt;
+  import { ShineWord } from './src/shine-word.js';
+
+  new ShineWord(document.getElementById('word'), {
+    words: ['built for AI', 'built for agents', 'built for you'],
+    baseGradient: ['#70fe7e', '#F4FE38'],
+    natural: true,
+  });
+&lt;/script&gt;</code></pre>
+
+          <pre class="code-pre wrap-prose" id="snippet-ai" hidden><code>Add shine-word (https://github.com/amasun/shine-word) to my project. Read its README.md and src/shine-word.js first.
+
+shine-word is a framework-free Three.js headline effect where glyphs fly in letter by letter while a 6-stop chromatic heat-map halo sweeps across them, then settles into a clean CSS gradient.
+
+1. Ensure `three` (>= 0.160.0) is installed and copy `src/shine-word.js` into my source tree.
+2. Add the required `.shine`, `.shine-word__sizer`, `.shine-word__canvas`, and `.shine-word--fallback` CSS rules.
+3. Wrap only the key emphasis phrase in my hero headline with `&lt;span class="shine"&gt;...&lt;/span&gt;`:
+   - For the primary hero headline, use `{ once: true, natural: true, hover: true, autoPlay: true }` so it plays once on load and replays on hover.
+   - For secondary feature cards, pass `{ once: true, natural: true, hover: cardElement }` so they rest at zero GPU cost and sweep on hover.
+4. Call `instance.destroy()` on component unmount if used inside React, Vue, or Svelte.</code></pre>
+        </div>
+
+        <div class="api-panel">
+          <div class="api-head">
+            <span>Options &amp; Methods</span>
+            <span>new ShineWord(host, options)</span>
+          </div>
+          <table class="api-table">
+            <thead>
+              <tr>
+                <th>Option / Method</th>
+                <th>Default</th>
+                <th>Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="opt-name">words</td>
+                <td class="opt-default">required</td>
+                <td class="opt-desc">String array of phrases; cycles when length &gt; 1 and <code>once</code> is false.</td>
+              </tr>
+              <tr>
+                <td class="opt-name">hover</td>
+                <td class="opt-default">false</td>
+                <td class="opt-desc"><code>true</code> (host span) or container <code>HTMLElement</code> to play on pointer hover / tap.</td>
+              </tr>
+              <tr>
+                <td class="opt-name">autoPlay</td>
+                <td class="opt-default">!hover</td>
+                <td class="opt-desc">Play automatically on load. Defaults to <code>false</code> when <code>hover</code> is set.</td>
+              </tr>
+              <tr>
+                <td class="opt-name">once</td>
+                <td class="opt-default">false</td>
+                <td class="opt-desc">Play entrance + sweep once and settle on crisp resting glyphs.</td>
+              </tr>
+              <tr>
+                <td class="opt-name">natural</td>
+                <td class="opt-default">false</td>
+                <td class="opt-desc">Disney-style motion: 30ms stagger, overshoot, vertical stretch &amp; landing squash.</td>
+              </tr>
+              <tr>
+                <td class="opt-name">baseGradient</td>
+                <td class="opt-default">host color</td>
+                <td class="opt-desc">Resting left-to-right gradient <code>[fromHex, toHex]</code>.</td>
+              </tr>
+              <tr>
+                <td class="opt-name">palettes</td>
+                <td class="opt-default">PALETTES</td>
+                <td class="opt-desc">6-stop thermal schemes (<code>aurora</code>, <code>gold</code>, <code>emerald</code>, <code>rose</code>, <code>ice</code>).</td>
+              </tr>
+              <tr>
+                <td class="opt-name">holdMs / loopPause</td>
+                <td class="opt-default">700 / 0</td>
+                <td class="opt-desc">Rest time per word (ms) and optional slot-collapsed pause per carousel round.</td>
+              </tr>
+              <tr>
+                <td class="opt-name">.replay() / .destroy()</td>
+                <td class="opt-default">method</td>
+                <td class="opt-desc">Replay sweep on demand (<code>{ force: true }</code>) or dispose GPU meshes &amp; observers.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>shine-word · Framework-free Three.js chromatic glyph sweep</span>
+      <div class="footer-links">
+        <a href="./demo/" id="footer-minimal-demo">Minimal Demo</a>
+        <a href="./src/shine-word.js" id="footer-source-link">Source (shine-word.js)</a>
+        <a href="https://github.com/amasun/shine-word" target="_blank" rel="noopener noreferrer" id="footer-repo-link">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module">
+    import { ShineWord, PALETTES } from './src/shine-word.js';
+
+    const PALETTE_META = {
+      aurora:  { label: 'Aurora',  gradient: ['#93c5fd', '#fde68a'], dot: '#60a5fa' },
+      gold:    { label: 'Gold',    gradient: ['#fde68a', '#f59e0b'], dot: '#fbbf24' },
+      emerald: { label: 'Emerald', gradient: ['#70fe7e', '#F4FE38'], dot: '#70fe7e' },
+      rose:    { label: 'Rose',    gradient: ['#fda4af', '#fed7aa'], dot: '#fb7185' },
+      ice:     { label: 'Ice',     gradient: ['#bae6fd', '#f8fafc'], dot: '#7dd3fc' },
+    };
+
+    const stopToCss = ([r, g, b]) => {
+      const clamp255 = (v) => Math.round(Math.min(1, Math.max(0, v)) * 255);
+      return `rgb(${clamp255(r)} ${clamp255(g)} ${clamp255(b)})`;
+    };
+
+    // Paint 6-stop thermal ramp bars accurately from shader PALETTES
+    for (const pal of PALETTES) {
+      const rampEl = document.querySelector(`[data-ramp="${pal.name}"]`);
+      if (rampEl) {
+        const stopsCss = pal.stops.map((s, idx) => `${stopToCss(s)} ${Math.round((idx / (pal.stops.length - 1)) * 100)}%`).join(', ');
+        rampEl.style.background = `linear-gradient(90deg, ${stopsCss})`;
+      }
+    }
+
+    // ─── Hero Specimen (Auto-plays once on load, replays on hover or click) ───
+    const heroStage = document.getElementById('hero-stage');
+    const heroHeadline = document.getElementById('hero-headline');
+    const heroHost = document.getElementById('hero-shine');
+    const heroReadout = document.getElementById('hero-meta-readout');
+    const customInput = document.getElementById('hero-custom-input');
+
+    const heroState = {
+      paletteName: 'emerald',
+      natural: true,
+      mode: 'once',
+      font: 'serif',
+      phrase: 'built for AI',
+    };
+
+    const getPaletteByName = (name) => PALETTES.find((p) => p.name === name) || PALETTES[0];
+
+    const buildHeroOptions = () => {
+      const pal = getPaletteByName(heroState.paletteName);
+      const meta = PALETTE_META[heroState.paletteName];
+      const basePhrase = heroState.phrase.trim() || 'built for AI';
+      const words = heroState.mode === 'carousel'
+        ? [basePhrase, 'built for agents', 'built for you']
+        : [basePhrase];
+      const palettes = heroState.mode === 'carousel'
+        ? [pal, ...PALETTES.filter((p) => p.name !== pal.name)]
+        : [pal];
+      return {
+        words,
+        palettes,
+        baseGradient: meta.gradient,
+        once: heroState.mode === 'once',
+        natural: heroState.natural,
+        holdMs: 650,
+      };
+    };
+
+    const updateHeroReadout = () => {
+      heroReadout.textContent = `${heroState.paletteName} · ${heroState.natural ? 'natural' : 'linear'} · ${heroState.mode}`;
+    };
+
+    const heroShine = new ShineWord(heroHost, {
+      ...buildHeroOptions(),
+      hover: heroStage,
+      autoPlay: true,
+    });
+
+    heroStage.addEventListener('click', () => {
+      heroShine.replay({ force: true });
+    });
+
+    // Build Hero Palette Segmented Buttons
+    const paletteSeg = document.getElementById('ctrl-palette');
+    for (const pal of PALETTES) {
+      const meta = PALETTE_META[pal.name];
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = `btn-pal-${pal.name}`;
+      btn.dataset.palette = pal.name;
+      btn.setAttribute('aria-pressed', String(pal.name === heroState.paletteName));
+      btn.innerHTML = `<span class="swatch-dot" style="background:${meta.dot}"></span>${meta.label}`;
+      btn.addEventListener('click', () => {
+        heroState.paletteName = pal.name;
+        for (const b of paletteSeg.querySelectorAll('button')) {
+          b.setAttribute('aria-pressed', String(b === btn));
+        }
+        updateHeroReadout();
+        heroShine.setOptions(buildHeroOptions());
+      });
+      paletteSeg.appendChild(btn);
+    }
+
+    // Motion toggle
+    const motionSeg = document.getElementById('ctrl-motion');
+    motionSeg.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-motion]');
+      if (!btn) return;
+      heroState.natural = btn.dataset.motion === 'natural';
+      for (const b of motionSeg.querySelectorAll('button')) {
+        b.setAttribute('aria-pressed', String(b === btn));
+      }
+      updateHeroReadout();
+      heroShine.setOptions(buildHeroOptions());
+    });
+
+    // Mode toggle
+    const modeSeg = document.getElementById('ctrl-mode');
+    modeSeg.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-mode]');
+      if (!btn) return;
+      heroState.mode = btn.dataset.mode;
+      for (const b of modeSeg.querySelectorAll('button')) {
+        b.setAttribute('aria-pressed', String(b === btn));
+      }
+      updateHeroReadout();
+      heroShine.setOptions(buildHeroOptions());
+    });
+
+    // Font toggle
+    const fontSeg = document.getElementById('ctrl-font');
+    fontSeg.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-font]');
+      if (!btn) return;
+      heroState.font = btn.dataset.font;
+      for (const b of fontSeg.querySelectorAll('button')) {
+        b.setAttribute('aria-pressed', String(b === btn));
+      }
+      heroHeadline.classList.toggle('is-sans', heroState.font === 'sans');
+      heroHeadline.classList.toggle('is-mono', heroState.font === 'mono');
+      heroShine.setOptions(buildHeroOptions());
+    });
+
+    // Preset phrase chips & Custom phrase form
+    const presetChips = document.getElementById('preset-chips');
+    const syncChipActive = (val) => {
+      for (const c of presetChips.querySelectorAll('.chip-btn')) {
+        const active = c.dataset.phrase === val;
+        c.classList.toggle('is-active', active);
+        c.setAttribute('aria-pressed', String(active));
+      }
+    };
+
+    presetChips.addEventListener('click', (e) => {
+      const chip = e.target.closest('.chip-btn');
+      if (!chip) return;
+      const nextPhrase = chip.dataset.phrase;
+      customInput.value = nextPhrase;
+      syncChipActive(nextPhrase);
+      if (nextPhrase !== heroState.phrase) {
+        heroState.phrase = nextPhrase;
+        heroShine.setOptions(buildHeroOptions());
+      } else {
+        heroShine.replay({ force: true });
+      }
+    });
+
+    document.getElementById('custom-phrase-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const nextPhrase = customInput.value.trim() || 'built for AI';
+      syncChipActive(nextPhrase);
+      const changed = nextPhrase !== heroState.phrase;
+      heroState.phrase = nextPhrase;
+      if (changed) heroShine.setOptions(buildHeroOptions());
+      else heroShine.replay({ force: true });
+    });
+
+    // ─── Section 01: Hover-to-Play Palette Specimens (autoPlay: false) ───
+    const paletteSpecimens = [
+      { id: 'spec-aurora',  card: 'card-pal-aurora',  pal: 'aurora',  word: 'built for discovery' },
+      { id: 'spec-gold',    card: 'card-pal-gold',    pal: 'gold',    word: 'liquid gold' },
+      { id: 'spec-emerald', card: 'card-pal-emerald', pal: 'emerald', word: 'fastest' },
+      { id: 'spec-rose',    card: 'card-pal-rose',    pal: 'rose',    word: 'living light' },
+      { id: 'spec-ice',     card: 'card-pal-ice',     pal: 'ice',     word: 'cold start' },
+    ];
+
+    for (const item of paletteSpecimens) {
+      const cardEl = document.getElementById(item.card);
+      const hostEl = document.getElementById(item.id);
+      const sw = new ShineWord(hostEl, {
+        words: [item.word],
+        palettes: [getPaletteByName(item.pal)],
+        baseGradient: PALETTE_META[item.pal].gradient,
+        once: true,
+        natural: true,
+        hover: cardEl,
+      });
+      cardEl.addEventListener('click', () => sw.replay({ force: true }));
+    }
+
+    // ─── Section 02: Hover-to-Play Motion & Mode Specimens (autoPlay: false) ───
+    const carouselCard = document.getElementById('card-mode-carousel');
+    const carouselSw = new ShineWord(document.getElementById('spec-carousel'), {
+      words: ['built for AI', 'built for agents', 'built for teams'],
+      palettes: [PALETTES[0], PALETTES[1], PALETTES[2]],
+      baseGradient: ['#70fe7e', '#F4FE38'],
+      once: false,
+      natural: true,
+      holdMs: 520,
+      hover: carouselCard,
+    });
+    carouselCard.addEventListener('click', () => {
+      carouselSw.index = (carouselSw.index + 1) % carouselSw.words.length;
+      carouselSw.host.style.width = '';
+      carouselSw.replay({ force: true, rebake: true });
+    });
+
+    const naturalCard = document.getElementById('card-mode-natural');
+    const naturalSw = new ShineWord(document.getElementById('spec-natural'), {
+      words: ['elastic weight'],
+      palettes: [getPaletteByName('gold')],
+      baseGradient: PALETTE_META.gold.gradient,
+      once: true,
+      natural: true,
+      hover: naturalCard,
+    });
+    naturalCard.addEventListener('click', () => naturalSw.replay({ force: true }));
+
+    const linearCard = document.getElementById('card-mode-linear');
+    const linearSw = new ShineWord(document.getElementById('spec-linear'), {
+      words: ['snappy product'],
+      palettes: [getPaletteByName('ice')],
+      baseGradient: PALETTE_META.ice.gradient,
+      once: true,
+      natural: false,
+      hover: linearCard,
+    });
+    linearCard.addEventListener('click', () => linearSw.replay({ force: true }));
+
+    const monoCard = document.getElementById('card-mode-mono');
+    const monoSw = new ShineWord(document.getElementById('spec-mono'), {
+      words: ['shineWord(host)'],
+      palettes: [getPaletteByName('aurora')],
+      baseGradient: ['#93c5fd', '#70fe7e'],
+      once: true,
+      natural: true,
+      hover: monoCard,
+    });
+    monoCard.addEventListener('click', () => monoSw.replay({ force: true }));
+
+    // ─── Section 03: Code Tabs & Copy Buttons ───
+    const tabs = document.querySelectorAll('.code-tab');
+    const pres = document.querySelectorAll('.code-pre');
+    let activeSnippetId = 'snippet-hover';
+
+    for (const tab of tabs) {
+      tab.addEventListener('click', () => {
+        activeSnippetId = tab.dataset.target;
+        for (const t of tabs) t.setAttribute('aria-selected', String(t === tab));
+        for (const pre of pres) pre.hidden = pre.id !== activeSnippetId;
+      });
+    }
+
+    const copyTextWithFeedback = async (text, btn, originalLabel) => {
+      try {
+        await navigator.clipboard.writeText(text);
+        btn.textContent = 'Copied ✓';
+        setTimeout(() => { btn.textContent = originalLabel; }, 1600);
+      } catch {
+        btn.textContent = 'Failed';
+        setTimeout(() => { btn.textContent = originalLabel; }, 1600);
+      }
+    };
+
+    const snippetCopyBtn = document.getElementById('snippet-copy-btn');
+    snippetCopyBtn.addEventListener('click', () => {
+      const activePre = document.getElementById(activeSnippetId);
+      copyTextWithFeedback(activePre.textContent, snippetCopyBtn, 'Copy');
+    });
+
+    const headerAiBtn = document.getElementById('header-copy-ai-btn');
+    headerAiBtn.addEventListener('click', () => {
+      const aiText = document.getElementById('snippet-ai').textContent;
+      copyTextWithFeedback(aiText, headerAiBtn, 'Copy AI Prompt');
+    });
+  </script>
+</body>
+</html>

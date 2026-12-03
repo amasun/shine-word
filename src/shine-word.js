@@ -140,6 +140,21 @@ function naturalEnter(p) {
   return { y: NATURAL_OVERSHOOT * (1 - easeInOutSine(u)), sy: 1 - NATURAL_SQUASH * Math.sin(Math.PI * u), o: 1 };
 }
 
+let sharedRenderer = null;
+function getSharedRenderer() {
+  if (sharedRenderer !== null) return sharedRenderer;
+  try {
+    const r = new THREE.WebGLRenderer({ alpha: true, antialias: true, depth: false, stencil: false, premultipliedAlpha: true });
+    r.setClearColor(0, 0);
+    r.autoClear = false;
+    r.outputColorSpace = THREE.SRGBColorSpace;
+    sharedRenderer = r;
+  } catch {
+    sharedRenderer = false;
+  }
+  return sharedRenderer;
+}
+
 export class ShineWord {
   /**
    * @param {HTMLElement} host 一个行内元素(span)。其 CSS font/color 决定文字样式
@@ -153,9 +168,13 @@ export class ShineWord {
    * @param {boolean} [o.once=false] 只播放一次入场 + 扫光,之后静止停在最终字形(再次进入视口时重播);用于静态标题里的强调词
    * @param {boolean} [o.natural=false] 入场运动按迪士尼动画原则:慢入慢出、过冲后回弹落定(跟随)、运动中纵向拉伸/落定时轻微挤压、逐字错峰(重叠动作);默认保持原线性位移
    * @param {number} [o.initialDelay=0] 首屏加载后先让轮播词槽位保持收起(前文居中)的毫秒数,之后才展开并开始入场 + 扫光
+   * @param {boolean|HTMLElement} [o.hover=false] 悬停触发目标(true 表示宿主自身,也可传入外层卡片元素);鼠标悬停或触控点击时播放
+   * @param {boolean} [o.autoPlay=!o.hover] 是否在加载/进入视口时自动播放;配置 hover 时默认为 false(默认静止,悬停才播放)
    */
-  constructor(host, { words, holdMs = 700, baseOpacity = 1, palettes = PALETTES, baseGradient = null, initialDelay = 0, loopPause = 0, once = false, natural = false }) {
-    this.host = host; this.words = words; this.holdMs = holdMs; this.palettes = palettes; this.baseGradient = baseGradient; this.baseOpacity = baseOpacity; this.initialDelay = initialDelay; this.loopPause = loopPause; this.once = once; this.natural = natural; this.started = false;
+  constructor(host, { words, holdMs = 700, baseOpacity = 1, palettes = PALETTES, baseGradient = null, initialDelay = 0, loopPause = 0, once = false, natural = false, hover = false, autoPlay = !hover }) {
+    this.host = host; this.words = words; this.holdMs = holdMs; this.palettes = palettes; this.baseGradient = baseGradient; this.baseOpacity = baseOpacity; this.initialDelay = initialDelay; this.loopPause = loopPause; this.once = once; this.natural = natural; this.autoPlay = autoPlay; this.started = false;
+    this.hoverTarget = hover === true ? host : (hover || null);
+    this.hovered = false;
     this.index = 0; this.glyphs = []; this.state = 'idle'; this.t0 = 0; this.dead = false;
     this.raf = 0; this.pausedAt = 0; this.switchTimer = null;
 
@@ -174,29 +193,80 @@ export class ShineWord {
 
     this.io = new IntersectionObserver(([e]) => {
       this.visible = Boolean(e && e.isIntersecting);
-      if (this.visible) { if (this.state === 'done') this.#showWord(); else this.#startLoop(); }   // once 模式:再次进入视口时重播
-      else this.#stopLoop();
+      if (this.visible) {
+        if (this.state === 'done') { if (this.autoPlay) this.#showWord(); }   // once 模式且开启 autoPlay 时:再次进入视口重播
+        else if (this.state !== 'idle') this.#startLoop();
+      } else {
+        this.#stopLoop();
+      }
     }, { threshold: 0.1 });
     this.io.observe(host);
     this.visible = true;
     this.onVisChange = () => {
       if (document.hidden) this.#stopLoop();
-      else this.#startLoop();
+      else if (this.state !== 'done' && this.state !== 'idle') this.#startLoop();
     };
     document.addEventListener('visibilitychange', this.onVisChange);
-    if (initialDelay > 0) { host.style.width = '0px'; host.classList.add('shine-word--collapsed'); }   // 初始收起,前文居中
+
+    if (this.hoverTarget) {
+      this.onPointerEnter = (e) => {
+        if (e.pointerType === 'touch') return;
+        const wasHovered = this.hovered;
+        this.hovered = true;
+        if (!wasHovered) {
+          if (!this.once && this.words.length > 1 && !this.autoPlay && this.state === 'done' && this.glyphs.length) {
+            this.host.classList.add('shine-word--playing');
+            this.state = 'exit'; this.t0 = performance.now(); this.pausedAt = 0;
+            this.#startLoop();
+            return;
+          }
+          const canInterruptTail = (this.once || !this.autoPlay) && this.state === 'enter' && (performance.now() - this.t0 > 1300);
+          if (this.state === 'done' || canInterruptTail) this.replay({ force: canInterruptTail });
+        }
+      };
+      this.onPointerLeave = (e) => {
+        if (e.pointerType === 'touch') return;
+        this.hovered = false;
+      };
+      this.onTapOrKey = (e) => {
+        if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+        if (e.type === 'keydown') e.preventDefault();
+        if (e.type === 'pointerdown' && e.pointerType !== 'touch') return;
+        const canInterruptTail = this.state === 'enter' && (performance.now() - this.t0 > 1100);
+        if (this.state === 'done' || canInterruptTail) {
+          if (!this.once && this.words.length > 1 && this.started && this.glyphs.length) {
+            this.index = (this.index + 1) % this.words.length;
+            this.host.style.width = '';
+            this.#showWord(false);
+          } else {
+            this.replay({ force: canInterruptTail });
+          }
+        }
+      };
+      this.hoverTarget.addEventListener('pointerenter', this.onPointerEnter);
+      this.hoverTarget.addEventListener('pointerleave', this.onPointerLeave);
+      this.hoverTarget.addEventListener('pointerdown', this.onTapOrKey);
+      this.hoverTarget.addEventListener('keydown', this.onTapOrKey);
+    }
+
+    if (initialDelay > 0 && autoPlay) { host.style.width = '0px'; host.classList.add('shine-word--collapsed'); }   // 初始收起,前文居中
     (document.fonts?.ready ?? Promise.resolve()).then(() => this.#start());
-    this.#startLoop();
+    if (autoPlay) this.#startLoop();
 
     // 字号随视口变化(clamp/vw)时重新烘焙
     let timer;
-    this.onResize = () => { clearTimeout(timer); timer = setTimeout(() => { if (this.dead || !this.started) return; this.host.style.width = ''; this.#showWord(); }, 150); };
+    this.onResize = () => { clearTimeout(timer); timer = setTimeout(() => { if (this.dead || !this.started) return; this.host.style.width = ''; this.#showWord(this.state === 'done'); }, 150); };
     addEventListener('resize', this.onResize);
   }
 
-  /* 首次启动:可选的「前文居中停留」→ 槽位展开(宽度过渡)→ 词入场并扫光 */
+  /* 首次启动:可选的「前文居中停留」→ 槽位展开(宽度过渡)→ 词入场并扫光(若 !autoPlay 则直接静止渲染) */
   async #start() {
     if (this.dead) return;
+    if (!this.autoPlay) {
+      this.started = true;
+      this.#showWord(true);
+      return;
+    }
     if (this.initialDelay > 0) {
       await new Promise((r) => setTimeout(r, this.initialDelay));
       if (this.dead) return;
@@ -206,7 +276,40 @@ export class ShineWord {
       if (this.dead) return;
     }
     this.started = true;
-    this.#showWord();
+    this.#showWord(false);
+  }
+
+  /** 重新触发当前词的入场与扫光动画 */
+  replay({ force = false, rebake = false } = {}) {
+    if (this.dead || this.reduced || !this.renderer) return;
+    if (!force && this.state !== 'done') return;
+    clearTimeout(this.switchTimer);
+    this.started = true;
+    this.host.classList.remove('shine-word--collapsed');
+    if (this.glyphs.length && !rebake) {
+      this.host.classList.add('shine-word--playing');
+      this.state = 'enter'; this.t0 = performance.now(); this.pausedAt = 0;
+      this.#startLoop();
+    } else {
+      this.#showWord(false);
+    }
+  }
+
+  /** 动态更新配置并重新烘焙(用于交互式预览器) */
+  setOptions(patch = {}, { rest = false } = {}) {
+    Object.assign(this, patch);
+    if (this.dead) return;
+    clearTimeout(this.switchTimer);
+    this.index = 0;
+    this.host.style.width = '';
+    this.host.classList.remove('shine-word--collapsed');
+    if (this.reduced || !this.renderer) {
+      this.sizer.textContent = this.words[0];
+      this.host.setAttribute('aria-label', this.words[0]);
+      return;
+    }
+    this.started = true;
+    this.#showWord(rest);
   }
 
   destroy() {
@@ -216,7 +319,14 @@ export class ShineWord {
     this.io?.disconnect();
     removeEventListener('resize', this.onResize);
     if (this.onVisChange) document.removeEventListener('visibilitychange', this.onVisChange);
-    this.#disposeGlyphs(); this.renderer?.dispose();
+    if (this.hoverTarget) {
+      this.hoverTarget.removeEventListener('pointerenter', this.onPointerEnter);
+      this.hoverTarget.removeEventListener('pointerleave', this.onPointerLeave);
+      this.hoverTarget.removeEventListener('pointerdown', this.onTapOrKey);
+      this.hoverTarget.removeEventListener('keydown', this.onTapOrKey);
+    }
+    this.host.classList.remove('shine-word--playing');
+    this.#disposeGlyphs();
   }
 
   #startLoop() {
@@ -236,19 +346,19 @@ export class ShineWord {
     if (!this.pausedAt) this.pausedAt = performance.now();
   }
 
-  /* ───── 渲染器 + bloom 管线 ───── */
+  /* ───── 共享 WebGL 渲染器 + 实例 2D 画布(避免多实例触发浏览器 WebGL 上下文上限) ───── */
   #initRenderer() {
-    try {
-      this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, alpha: true, antialias: true, depth: false, stencil: false, premultipliedAlpha: true });
-    } catch { return false; }
-    const r = this.renderer;
-    r.setClearColor(0, 0); r.autoClear = false; r.outputColorSpace = THREE.SRGBColorSpace;
+    const r = getSharedRenderer();
+    const ctx = this.canvas.getContext('2d');
+    if (!r || !ctx) return false;
+    this.renderer = r;
+    this.ctx = ctx;
     this.scene = new THREE.Scene();
     return true;
   }
 
   /* ───── 把当前词烘焙成「每字一个 mesh」 ───── */
-  #showWord() {
+  #showWord(rest = false) {
     const word = this.words[this.index];
     this.sizer.textContent = word;
     this.host.setAttribute('aria-label', word);
@@ -260,11 +370,10 @@ export class ShineWord {
     const lineH = parseFloat(cs.lineHeight) || box.height;
     const pr = Math.min(devicePixelRatio || 1, 2);
     const W = Math.ceil(box.width + PAD * 2), H = Math.ceil(box.height + PAD * 2);
-    this.W = W; this.H = H; this.fontSize = fontSize;
+    this.W = W; this.H = H; this.pr = pr; this.fontSize = fontSize;
     if (!this.host.style.width) this.host.style.width = box.width + 'px';   // 先固定一次宽度,之后的变化才有 CSS 过渡
 
-    const r = this.renderer;
-    r.setPixelRatio(pr); r.setSize(W, H, false);
+    this.canvas.width = Math.ceil(W * pr); this.canvas.height = Math.ceil(H * pr);
     this.canvas.style.width = W + 'px'; this.canvas.style.height = H + 'px';
     this.camera = new THREE.OrthographicCamera(0, W, H, 0, -1, 1);   // 像素坐标,y 向上
 
@@ -316,8 +425,26 @@ export class ShineWord {
     this.enterDur = Math.max(0, ...this.glyphs.map((g) => g.delay)) + (this.natural ? NATURAL_MS : ENTER_MS);
     this.exitDur = Math.max(0, ...this.glyphs.map((g) => g.delay)) + EXIT_MS;
 
+    if (rest) {
+      this.#rest();
+      return;
+    }
+    this.host.classList.add('shine-word--playing');
     this.state = 'enter'; this.t0 = performance.now(); this.pausedAt = 0;
     this.#startLoop();
+  }
+
+  #rest() {
+    for (const g of this.glyphs) {
+      const u = g.mat.uniforms;
+      g.mesh.position.y = g.baseY; g.mesh.scale.y = 1;
+      u.uOpacity.value = 1; u.uShineStrength.value = 0;
+    }
+    this.#render();
+    this.host.classList.remove('shine-word--playing');
+    this.state = 'done';
+    if (this.raf) { cancelAnimationFrame(this.raf); this.raf = 0; }
+    this.pausedAt = 0;
   }
 
   #disposeGlyphs() {
@@ -337,7 +464,8 @@ export class ShineWord {
 
     if (this.state === 'enter' || this.state === 'hold') {
       this.#frame('enter', t);
-      if (this.once && t > this.enterDur + SHINE_MS - SHINE_OVERLAP) { this.state = 'done'; return; }   // 静止在最终字形
+      const stopAfterSweep = this.once || (!this.autoPlay && this.hoverTarget && !this.hovered);
+      if (stopAfterSweep && t > this.enterDur + SHINE_MS - SHINE_OVERLAP) { this.#rest(); return; }   // 静止在最终字形
       if (t > this.enterDur + SHINE_MS - SHINE_OVERLAP + this.holdMs) { this.state = 'exit'; this.t0 = now; }
     } else if (this.state === 'exit') {
       this.#frame('exit', t);
@@ -389,7 +517,21 @@ export class ShineWord {
 
   #render() {
     const r = this.renderer;
-    r.setRenderTarget(null); r.clear(true, false, false);
+    const pr = this.pr || 1;
+    const pw = Math.ceil(this.W * pr), ph = Math.ceil(this.H * pr);
+    if (!pw || !ph) return;
+    if (r.domElement.width < pw || r.domElement.height < ph) {
+      r.setPixelRatio(1);
+      r.setSize(Math.max(r.domElement.width, pw), Math.max(r.domElement.height, ph), false);
+    }
+    const totalH = r.domElement.height;
+    r.setViewport(0, 0, pw, ph);
+    r.setScissor(0, 0, pw, ph);
+    r.setScissorTest(true);
+    r.setRenderTarget(null);
+    r.clear(true, false, false);
     r.render(this.scene, this.camera);                      // 只画字形(扫光染色在片元着色器里),无外发光
+    this.ctx.clearRect(0, 0, pw, ph);
+    this.ctx.drawImage(r.domElement, 0, totalH - ph, pw, ph, 0, 0, pw, ph);
   }
 }
