@@ -1,0 +1,13 @@
+{
+  "name": "shine-word",
+  "version": "0.1.0",
+  "description": "Three.js shine-sweep word: a heat-map light sweeps across glyphs that fly in letter by letter. No framework.",
+  "type": "module",
+  "main": "src/shine-word.js",
+  "module": "src/shine-word.js",
+  "exports": { ".": "./src/shine-word.js" },
+  "files": ["src"],
+  "peerDependencies": { "three": ">=0.160.0" },
+  "devDependencies": { "three": "0.170.0" },
+  "keywords": ["three", "webgl", "text", "animation", "shine"]
+}
