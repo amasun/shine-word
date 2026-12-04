@@ -23,7 +23,7 @@
 <p align="center">
   <img src="docs/hero-light.gif" width="820" alt="shine-word light theme: black text swept by a chromatic prism" />
   <br />
-  <sub><b>Light theme (<code>once: true, natural: true</code>)</b> — prismatic sweep across black ink, settling back to crisp CSS text color.</sub>
+  <sub><b>Light theme carousel (<code>natural: true</code>)</b> — single-line Plus Jakarta Sans medium italic with prismatic sweep across black ink.</sub>
 </p>
 
 <p align="center">
