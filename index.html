@@ -454,7 +454,7 @@ new ShineWord(document.getElementById('hero-word'), {
       const meta = PALETTE_META[heroState.paletteName];
       const basePhrase = heroState.phrase.trim() || 'AI';
       const words = heroState.mode === 'carousel'
-        ? [basePhrase, 'agents', 'you']
+        ? [basePhrase, 'agents', 'teams', 'you']
         : [basePhrase];
       const palettes = heroState.mode === 'carousel'
         ? [pal, ...PALETTES.filter((p) => p.name !== pal.name)]
