@@ -71,7 +71,7 @@
     <section class="hero container" aria-labelledby="hero-headline">
       <div class="hero-stage" id="hero-stage" tabindex="0" role="button" aria-label="Interactive shine-word specimen. Hover or click to replay.">
         <h1 class="hero-headline is-sans" id="hero-headline">
-          Real-time search, <span class="shine" id="hero-shine">built for AI</span>
+          Built for <span class="shine" id="hero-shine">AI</span>
         </h1>
       </div>
 
@@ -113,7 +113,7 @@
           <div class="control-group">
             <span class="control-label">Phrase</span>
             <div class="preset-chips" id="preset-chips" role="group" aria-label="Preset phrases">
-              <button type="button" class="chip-btn is-active" id="chip-ai" data-phrase="built for AI" aria-pressed="true">built for AI</button>
+              <button type="button" class="chip-btn is-active" id="chip-ai" data-phrase="AI" aria-pressed="true">AI</button>
               <button type="button" class="chip-btn" id="chip-gold" data-phrase="liquid gold" aria-pressed="false">liquid gold</button>
               <button type="button" class="chip-btn" id="chip-instant" data-phrase="instantaneous" aria-pressed="false">instantaneous</button>
               <button type="button" class="chip-btn" id="chip-light" data-phrase="living light" aria-pressed="false">living light</button>
@@ -125,7 +125,7 @@
               type="text"
               id="hero-custom-input"
               class="phrase-input"
-              value="built for AI"
+              value="AI"
               maxlength="28"
               aria-label="Custom phrase"
               placeholder="Custom phrase…"
@@ -444,7 +444,7 @@ new ShineWord(document.getElementById('hero-word'), {
       natural: true,
       mode: 'carousel',
       font: 'sans',
-      phrase: 'built for AI',
+      phrase: 'AI',
     };
 
     const getPaletteByName = (name) => PALETTES.find((p) => p.name === name) || PALETTES[0];
@@ -452,9 +452,9 @@ new ShineWord(document.getElementById('hero-word'), {
     const buildHeroOptions = () => {
       const pal = getPaletteByName(heroState.paletteName);
       const meta = PALETTE_META[heroState.paletteName];
-      const basePhrase = heroState.phrase.trim() || 'built for AI';
+      const basePhrase = heroState.phrase.trim() || 'AI';
       const words = heroState.mode === 'carousel'
-        ? [basePhrase, 'built for agents', 'built for you']
+        ? [basePhrase, 'agents', 'you']
         : [basePhrase];
       const palettes = heroState.mode === 'carousel'
         ? [pal, ...PALETTES.filter((p) => p.name !== pal.name)]

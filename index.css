@@ -349,7 +349,7 @@ input {
 
 .hero-headline.is-sans {
   font-family: var(--font-sans);
-  font-size: clamp(18px, 3.9vw, 48px);
+  font-size: clamp(28px, 5.2vw, 62px);
   font-weight: 500;
   font-style: italic;
   letter-spacing: -0.025em;
